@@ -26,9 +26,16 @@ class Config:
     unload_enabled: bool = True                 # inventaire plein : transférer les objets dans la monture
     unload_mode: str = "visibles"               # « visibles » (selon les filtres de l'inventaire) ou « tous »
     heal_enabled: bool = True                   # avant chaque combat : vérifier la vie et boire des potions si besoin
+    heal_item_icon: str = "potion_vie"          # image de l'objet de soin : potion_vie (intégrée) ou conso_soin (choisie dans une capture)
+    heal_item_name: str = "potion"              # nom de l'objet de soin dans le journal (potion, pain…)
     min_hp_percent: int = 70                    # vie minimale (%) pour lancer un combat
     opening_spell: bool = True                  # 1er tour du combat uniquement : lancer le sort d'ouverture sur soi, avant Coagulation
     opening_recast: bool = True                 # aux tours suivants : relancer le sort d'ouverture dès qu'il est de nouveau disponible (plus de chiffre sur l'icône)
+    return_enabled: bool = False                # sortie accidentelle par le bord : revenir sur la carte d'origine (désactivé par défaut)
+    return_after_s: int = 300                   # délai sans monstre avant de tenter le retour
+    return_check_map: bool = False              # option : ne revenir que si le décor a vraiment changé (décochée = version simple)
+    map_change_threshold: float = 16.0          # écart de décor (0-255) à partir duquel on juge que la carte a changé
+    journal_keep_days: int = 14                 # les journaux plus vieux sont supprimés
     second_spell: bool = True                   # après les Coagulations réussies : lancer le Pied du Sacrieur
     move_when_out_of_range: bool = True         # personne à portée : se rapprocher du monstre le plus proche
     max_move_cells: int = 4                     # nombre maximum de cases parcourues pour se rapprocher
@@ -43,16 +50,63 @@ class Config:
     save_diagnostics: bool = True               # enregistre une image annotée à chaque clic
 
 
+def _coerce(value, default):
+    """Convertit `value` vers le type de `default` (bool, int, float, str). Lève ValueError si c'est impossible."""
+    kind = type(default)
+    if kind is bool:
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)) and value in (0, 1):
+            return bool(value)
+        if isinstance(value, str) and value.strip().lower() in ("true", "false", "1", "0", "oui", "non"):
+            return value.strip().lower() in ("true", "1", "oui")
+        raise ValueError("vrai/faux attendu")
+    if kind is int:
+        if isinstance(value, bool):
+            raise ValueError("nombre entier attendu")
+        if isinstance(value, (int, float)) and float(value).is_integer():
+            return int(value)
+        if isinstance(value, str):
+            return int(float(value.strip().replace(",", ".")))
+        raise ValueError("nombre entier attendu")
+    if kind is float:
+        if isinstance(value, bool):
+            raise ValueError("nombre attendu")
+        if isinstance(value, (int, float)):
+            return float(value)
+        if isinstance(value, str):
+            return float(value.strip().replace(",", "."))
+        raise ValueError("nombre attendu")
+    if kind is str:
+        if isinstance(value, str):
+            return value
+        raise ValueError("texte attendu")
+    return value
+
+
 def load_config(path: Path) -> Config:
+    """Lit config.json. Une clé inconnue est ignorée ; une valeur du mauvais type (texte à la place d'un nombre…) est
+    remplacée par la valeur par défaut, et l'avertissement est dans `cfg.load_warnings` (affiché dans le journal)."""
     cfg = Config()
+    cfg.load_warnings = []
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        known = {f.name for f in fields(Config)}
+        if not isinstance(data, dict):
+            raise ValueError("config.json doit contenir un objet")
+        known = {f.name: f for f in fields(Config)}
         for k, v in data.items():
-            if k in known:
-                setattr(cfg, k, v)
-    except (FileNotFoundError, ValueError):
+            if k not in known:
+                continue
+            default = getattr(Config(), k)
+            try:
+                setattr(cfg, k, _coerce(v, default))
+            except (ValueError, TypeError):
+                cfg.load_warnings.append(f"config.json : la valeur de « {k} » ({v!r}) n'est pas valide, "
+                                         f"j'utilise la valeur par défaut ({default!r}).")
+    except FileNotFoundError:
         pass
+    except ValueError as e:                                   # fichier abîmé : on repart des valeurs par défaut
+        cfg.load_warnings.append(f"config.json illisible ({e}) : j'utilise les réglages par défaut.")
     return cfg
 
 

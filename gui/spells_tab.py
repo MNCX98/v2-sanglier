@@ -121,14 +121,14 @@ class CropDialog(QDialog):
            "sans les icônes voisines. Pour une taille d'image identique à celle du programme, utilise « Capturer le jeu »\n"
            "(ou une image du dossier captures, enregistrée par le bouton « Une capture » de l'onglet Tests).")
 
-    def __init__(self, parent=None, grab_game=None, title="Découper l'icône du sort"):
+    def __init__(self, parent=None, grab_game=None, title="Découper l'icône du sort", tip=None):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.grab_game = grab_game
         self.source: np.ndarray | None = None
         self.check = None
         lay = QVBoxLayout(self)
-        tip = QLabel(self.TIP)
+        tip = QLabel(tip or self.TIP)
         tip.setWordWrap(True)
         lay.addWidget(tip)
         row = QHBoxLayout()
