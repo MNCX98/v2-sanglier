@@ -19,7 +19,7 @@ def book(ctx: Context) -> SpellBook:
 
 def icon_hint(icon: str) -> str:
     """Où se trouve le fichier d'une icône (pour les messages d'erreur)."""
-    return "spells" if icon.startswith("usr_") else "assets/ui"
+    return "spells" if icon.startswith(("usr_", "conso_")) else "assets/ui"
 
 
 def find_icon(ctx: Context, scene, name: str):

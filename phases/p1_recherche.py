@@ -12,6 +12,7 @@ from core.maparea import inner_area, map_area, near_border
 from core.paths import logs_dir
 from core.vision import Detection, annotate, scan
 from phases.base import Context
+from phases.mapguard import mark_origin, remember_area, trace_click, watch_map
 
 
 @dataclass
@@ -38,6 +39,7 @@ def scan_once(ctx: Context, do_click: bool) -> ScanOutcome:
     t0 = time.time()
     scene, (ox, oy) = ctx.capture.grab()
     t1 = time.time()
+    watch_map(ctx, scene)                                   # journal : le décor a-t-il changé depuis l'observation précédente ?
     result = scan(scene, ctx.templates, ctx.config.threshold)
     ms_cap, ms_scan = (t1 - t0) * 1000, (time.time() - t1) * 1000
 
@@ -63,6 +65,9 @@ def scan_once(ctx: Context, do_click: bool) -> ScanOutcome:
             + (f" · {len(skipped)} ignorée(s) près du bord" if skipped else ""))
     clicked = False
     if do_click:
+        remember_area(ctx, scene, area)                    # journal : position du clic en % de la zone de jeu
+        mark_origin(ctx, scene)                            # un monstre est visible ici : carte d'origine
+        trace_click(ctx, "monstre", cx, cy)
         n = max(1, int(ctx.config.click_count))
         for i in range(n):
             inp.click(ox + cx, oy + cy)

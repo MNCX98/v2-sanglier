@@ -12,6 +12,7 @@ from core.grid import Cell, find_cells, grid_distance
 from core.imgio import save_image
 from core.paths import logs_dir
 from core.vision import annotate, scan
+from phases.mapguard import trace_click
 from phases.base import Context
 
 RULES = {"closest": "Case la plus proche des monstres",
@@ -137,6 +138,7 @@ def run_placement(ctx: Context, should_stop, on_frame=None) -> bool:
         ctx.log("⚠ Placement impossible : je continue sans me déplacer.")
     moved = rule != "stay" and plan.chosen is not None
     if moved:
+        trace_click(ctx, "placement", plan.chosen.cx, plan.chosen.cy)
         inp.click(ox + plan.chosen.cx, oy + plan.chosen.cy)
         ctx.log(f"Clic sur la case {plan.chosen.center}.")
         ctx.me_hint = plan.chosen.center                  # ma position de départ pour le combat

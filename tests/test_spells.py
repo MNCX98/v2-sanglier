@@ -5,6 +5,7 @@ profil importé (qui doit se comporter exactement comme le profil intégré si l
 """
 import json
 import os
+os.environ["DOFUSAUTO_NO_JOURNAL"] = "1"      # les tests n'écrivent pas dans le vrai dossier logs
 import re
 import sys
 import tempfile

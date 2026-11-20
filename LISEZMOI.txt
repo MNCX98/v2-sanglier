@@ -1,3 +1,162 @@
+DofusAuto — version 0.9.6
+=========================
+
+LANCER
+  Avec l'exécutable : double-clique sur DofusAuto.exe. Rien d'autre à installer.
+  (Windows peut afficher « Windows a protégé votre ordinateur » :
+   clique sur « Informations complémentaires » puis « Exécuter quand même ».)
+  Sans exécutable (dossier du programme) : installe les dépendances une fois avec
+  « pip install -r requirements.txt », puis lance « python main.py ».
+
+AVANT DE TESTER
+  - Lance BlueStacks avec Dofus Touch, sur une carte où un monstre est visible.
+  - Laisse la fenêtre BlueStacks entièrement visible : ne la recouvre pas
+    (y compris avec la fenêtre DofusAuto) et ne la réduis pas.
+  - Ne change plus la taille de la fenêtre BlueStacks une fois les images prises.
+
+COMMENT TESTER (dans cet ordre)
+  Pendant les tests et les enregistrements, la fenêtre DofusAuto se réduit
+  toute seule pour laisser le jeu visible, puis revient avec le résultat.
+  1. « Enregistrer une capture » : sauvegarde ce que voit le programme dans le
+     dossier « captures ». La taille de l'image est indiquée dans le journal.
+  2. « Tester : monstres (sans clic) » : cherche les monstres sans cliquer,
+     et affiche un cadre vert autour de la cible choisie.
+     « Tester : boutons du jeu » : indique si le programme voit le bouton Prêt
+     (placement), le bouton Fin du tour vert (c'est ton tour) et l'icône de sort.
+     À essayer pendant un combat, à différents moments.
+     « Tester : placement (sans clic) » : pendant le placement, montre les cases
+     rouges (à toi) et bleues (monstres) et entoure en vert la case choisie.
+     « Tester : combat (sans clic) » : pendant ton tour, indique où sont les
+     adversaires, ton personnage, et lesquels sont à portée. Sélectionne d'abord
+     le sort Coagulation à la main pour que la portée (violet) soit affichée.
+  3. « Enregistrer une séquence » : prend une capture par seconde pendant 40 s
+     (dossier « captures ») et crée une planche-contact « planche.jpg ».
+     Sert à analyser ce qui se passe à l'écran (début de combat, etc.).
+  4. « Démarrer » : cherche en boucle et clique sur la meilleure cible, puis
+     attend le bouton « Prêt » (phase 2), se place sur la case choisie selon la
+     règle du menu (plus proche / plus éloignée / ne pas bouger) et clique sur
+     « Prêt » (phase 3). Ensuite il joue les tours (phases 4-5) : il attend que le
+     bouton « Fin du tour » soit vert, lance Coagulation sur l'adversaire à portée
+     le plus proche (2 fois par tour, réglable avec « Lancers »), confirme avec la
+     coche ✓, puis clique sur « Fin du tour ». S'il n'y a personne à portée, il
+     passe son tour. Il s'arrête si aucun tour ne se présente pendant 2 minutes
+     (combat fini).
+     Phase 6 : quand la fenêtre « Résultat du combat » apparaît, le programme la ferme
+     (croix en haut à droite), attend le retour à la carte et reprend la recherche d'un
+     monstre : les combats s'enchaînent jusqu'à ce que tu appuies sur F12.
+     (Décoche « Phase 6 : enchaîner les combats » pour t'arrêter après un seul combat.)
+     Si aucun combat ne démarre en 20 s, il reprend la recherche.
+     (Décoche « Phase 3 » pour t'arrêter au placement, « Phase 2 » pour la version 0.2.)
+     ARRÊT : touche F12 (fonctionne même si une autre fenêtre est active)
+     ou bouton « Arrêter ».
+
+RÉGLAGES
+  - Seuil de confiance (en bas de la fenêtre) : plus il est haut, plus le
+    programme est strict. Commence à 0.80. Si rien n'est détecté alors qu'un
+    monstre est visible, baisse un peu ; s'il clique à côté, monte-le.
+  - Clics : 2 = double clic (par défaut), 1 = simple clic.
+  - Pause entre deux lancers d'un même tour : 500 ms (réglage
+    « pause_between_casts_ms » dans config.json, en millisecondes).
+  - Déplacement : si aucun monstre n'est à portée, le personnage se rapproche du
+    monstre le plus proche (3 cases maximum, double clic sur la case), puis finit
+    son tour. Réglages « move_when_out_of_range » (true/false) et
+    « max_move_cells » dans config.json.
+    « Tester : combat (sans clic) » montre la case visée (croix violette) quand
+    personne n'est à portée.
+  - 2e sort : après les Coagulations (si toutes ont réussi), le programme lance
+    le Pied du Sacrieur (3 PA) sur un monstre au contact. Réglage « second_spell »
+    (true/false) dans config.json.
+  - Marge de bord de carte (Réglages) : 8 % conseillé. À 3 %, la marge est plus fine qu'une case et un monstre
+    proche du bord peut te faire changer de carte. Les monstres plus près du bord que cette marge sont ignorés.
+  - Retour sur la carte d'origine (Réglages, décoché par défaut) : filet de sécurité si le personnage sort par un bord.
+    Le « Délai sans monstre » se règle de 30 s à 3600 s : si ton jeu te déconnecte après un certain temps sans
+    mouvement du personnage, mets un délai plus court que cette durée.
+  - Autres réglages : fichier config.json (à ouvrir avec le Bloc-notes). Une valeur du mauvais type (du texte à la
+    place d'un nombre…) est remplacée par la valeur par défaut, avec un avertissement dans le journal.
+
+AJOUTER UN MONSTRE
+  Dans le dossier assets\monsters : un sous-dossier par monstre, un PNG par
+  orientation. Clique sur « Recharger les images » ensuite.
+  Pour une détection fiable, rogne au plus près du monstre, ou envoie-moi
+  la capture complète et je prépare l'image avec son masque.
+
+FICHIERS ÉCRITS PAR LE PROGRAMME (dossier « logs »)
+  - journal_AAAA-MM-JJ.txt : le journal du jour (supprimé après 14 jours), avec le détail des clics sur la carte.
+  - diag_….png, tour_….png, placement_….png… : images annotées de routine (les 150 plus récentes sont gardées).
+  - erreur_….png, aucun_monstre_….png, retour_echec_….png, fermeture_impossible_….png, tour_introuvable_….png… :
+    captures prises quand quelque chose ne va pas (jamais supprimées automatiquement).
+
+EN CAS DE PROBLÈME
+  Envoie-moi : le fichier journal du jour (logs\journal_AAAA-MM-JJ.txt, ou le texte de la zone en bas de la
+  fenêtre), les captures « erreur_… » ou « aucun_monstre_… » du dossier « logs », et si besoin les images du
+  dossier « captures ».
+
+MODE D'AFFICHAGE
+  Le programme fonctionne avec le « mode créature » (petits pions en combat)
+  comme avec l'affichage normal. Garde toujours le même réglage.
+
+LIMITES CONNUES DE CETTE VERSION
+  - Le clic utilise la vraie souris : ne la touche pas pendant que le
+    programme tourne.
+  - Une fenêtre à croix verte (montée de niveau, défi…) est fermée automatiquement ; toute autre fenêtre inconnue
+    n'est pas gérée.
+  - Le programme ne détecte ni une déconnexion du jeu, ni la mort du personnage, et ne limite pas la durée d'un combat.
+  - La vie n'est contrôlée qu'entre les combats ; si le cœur n'est pas visible, le contrôle est ignoré (ligne dans le journal).
+  - Le placement suppose BlueStacks à la même taille que les captures de référence.
+
+
+HISTORIQUE DES VERSIONS (du plus récent au plus ancien)
+=======================================================
+
+VERSION 0.9.6 : rangement
+  - config.json : une valeur du mauvais type (texte à la place d'un nombre, etc.) ne fait plus planter le programme plus
+    tard : elle est remplacée par la valeur par défaut, avec un avertissement dans le journal au démarrage. Un fichier
+    abîmé donne les réglages par défaut. Le config.json livré contient la marge de bord à 8 %.
+  - Journal : la ligne « N monstre(s) reconnu(s), tous à moins de X % du bord » est regroupée comme « Aucune cible »
+    (une ligne par minute au plus, avec un compte).
+  - requirements.txt : bornes hautes ajoutées (versions testées : PySide6 6.12, OpenCV 5.0, NumPy 2.5, mss 10.2).
+  - LISEZMOI remis en ordre : le mode d'emploi est en haut, l'historique des versions en bas.
+  - Rien d'autre n'a changé : détection, combat, fermeture des fenêtres, vie, sorts, retour de carte.
+
+VERSION 0.9.5 : journal dans un fichier, journal des clics, retour sur la carte d'origine
+  - JOURNAL : tout ce qui s'affiche dans la fenêtre est aussi écrit dans logs\journal_AAAA-MM-JJ.txt (un fichier par jour,
+    ouvrable avec le Bloc-notes ; bouton « Dossier des journaux »). Chaque session commence par un en-tête (version,
+    réglages, monstres chargés) et se termine par un résumé (durée, combats, changements de carte, retours). Les journaux
+    de plus de 14 jours sont supprimés. Les lignes « Aucune cible » ne sont écrites qu'une fois par minute (avec un compte).
+  - JOURNAL DES CLICS (fichier seulement, pas dans la fenêtre) : chaque clic sur la carte note sa nature (monstre, placement,
+    déplacement, sort sur adversaire, sort sur moi) et sa position en % de la zone de jeu, avec le bord le plus proche.
+    Exemple : « Clic carte [monstre] en (354, 528) : 3 % depuis la gauche, 50 % depuis le haut (bord le plus proche :
+    gauche, à 3 %) ». Au prochain changement de carte accidentel, le dernier clic avant l'incident est lisible.
+  - DÉTECTION DU CHANGEMENT DE CARTE (fichier seulement) : à chaque observation hors combat, le décor est comparé à
+    l'observation précédente (une image minuscule de ~4 ko, rien n'est enregistré). Écart noté dans le journal dès qu'il
+    dépasse 6 ; au-delà de 16 : « CHANGEMENT DE CARTE probable », avec le dernier clic carte. Seuil : \"map_change_threshold\".
+  - RETOUR SUR LA CARTE D'ORIGINE (Réglages, DÉSACTIVÉ par défaut) : si aucun monstre n'est vu pendant le délai (300 s par
+    défaut) ET que le dernier clic sur la carte était près d'un bord (à moins de « marge de bord + 12 % »), le programme
+    pense être sorti par ce bord : il clique le bord OPPOSÉ (3 points au plus le long du bord, si une case est bloquée),
+    puis attend de revoir un monstre. UNE SEULE TENTATIVE : en cas d'échec, il s'arrête avec une capture (retour_echec_*.png).
+    Si le dernier clic était au milieu de la carte, il n'a pas pu en sortir : il continue de chercher.
+    VERSION SIMPLE par défaut : le retour ne dépend que du délai sans monstre et du dernier clic. L'option « Vérifier que la
+    carte a vraiment changé » (décochée par défaut) compare en plus le décor actuel à celui de la dernière carte où un monstre
+    a été vu ; s'il est le même, le programme ne bouge pas. À cocher si tu constates des retours inutiles.
+    La détection du changement de carte (ci-dessus) ne fait qu'écrire dans le journal : elle ne déclenche rien.
+  - « Arrêt si aucun monstre » est inchangé et reste prioritaire : s'il est réglé plus court que le délai du retour,
+    le programme s'arrête avant de tenter le retour (mets-le à « jamais » ou plus long).
+  - Rien d'autre n'a changé : détection des monstres, combat, fermeture des fenêtres, vie, sorts (tous les bancs de test
+    donnent les mêmes résultats qu'avant).
+  - Réglages config.json : \"return_enabled\", \"return_after_s\", \"return_check_map\", \"map_change_threshold\",
+    \"journal_keep_days\".
+
+VERSION 0.9.4 : objet de soin au choix (potion, pain…)
+  - Onglet Combat, ligne « Objet de soin » sous « Vie minimale » : le bouton « Choisir… » ouvre la même fenêtre de
+    découpe que l'onglet Sorts (ouvrir une image, coller, ou capturer le jeu). Entoure UNIQUEMENT l'image de l'objet
+    dans la barre d'objets, SANS le petit nombre (stock) affiché en haut à gauche : commence juste en dessous. Ce nombre
+    change à chaque utilisation et le programme s'en sert pour vérifier que l'objet a bien été utilisé.
+  - L'image est enregistrée dans le dossier spells (conso_soin.png) et rechargée aussitôt. Le champ à côté du nom de
+    l'objet sert au journal (« J'utilise « pain » »). Le bouton « Potion » revient à la potion intégrée.
+  - Tests > Boutons du jeu indique maintenant si l'objet de soin est visible (avec son score).
+  - Si l'image choisie a disparu, le programme revient à la potion (avec un avertissement dans le journal).
+  - Réglages config.json : \"heal_item_icon\" (potion_vie ou conso_soin) et \"heal_item_name\".
+
 VERSION 0.9.3 : le sort d'ouverture est relancé quand il est rechargé
   - Tant que le sort d'ouverture (le boost du 1er tour) se recharge, son icône est assombrie et porte un chiffre. Dès que
     ce chiffre disparaît, le programme le relance sur son personnage au début du tour, exactement comme au 1er tour
@@ -119,91 +278,3 @@ VERSION 0.8.7 : copie pour les nouveaux monstres UNIQUEMENT (sangliers, pas de b
   - Le journal commence par la ligne « DofusAuto 0.8.7 » : si elle n'apparaît pas, ce n'est pas cette version.
   - Monstres : seulement les sangliers (assets\monsters\sanglier_blanc, _gris, _marron, _noir).
     Les images des bouftous ne sont plus dans cette copie (elles restent dans ta version d'origine).
-
-DofusAuto — version 0.8.4 (Phases 1 à 6 : combats en boucle)
-===========================================================
-
-LANCER
-  Double-clique sur DofusAuto.exe. Rien d'autre à installer.
-  (Windows peut afficher « Windows a protégé votre ordinateur » :
-   clique sur « Informations complémentaires » puis « Exécuter quand même ».)
-
-AVANT DE TESTER
-  - Lance BlueStacks avec Dofus Touch, sur une carte où un monstre est visible.
-  - Laisse la fenêtre BlueStacks entièrement visible : ne la recouvre pas
-    (y compris avec la fenêtre DofusAuto) et ne la réduis pas.
-  - Ne change plus la taille de la fenêtre BlueStacks une fois les images prises.
-
-COMMENT TESTER (dans cet ordre)
-  Pendant les tests et les enregistrements, la fenêtre DofusAuto se réduit
-  toute seule pour laisser le jeu visible, puis revient avec le résultat.
-  1. « Enregistrer une capture » : sauvegarde ce que voit le programme dans le
-     dossier « captures ». La taille de l'image est indiquée dans le journal.
-  2. « Tester : monstres (sans clic) » : cherche les monstres sans cliquer,
-     et affiche un cadre vert autour de la cible choisie.
-     « Tester : boutons du jeu » : indique si le programme voit le bouton Prêt
-     (placement), le bouton Fin du tour vert (c'est ton tour) et l'icône de sort.
-     À essayer pendant un combat, à différents moments.
-     « Tester : placement (sans clic) » : pendant le placement, montre les cases
-     rouges (à toi) et bleues (monstres) et entoure en vert la case choisie.
-     « Tester : combat (sans clic) » : pendant ton tour, indique où sont les
-     adversaires, ton personnage, et lesquels sont à portée. Sélectionne d'abord
-     le sort Coagulation à la main pour que la portée (violet) soit affichée.
-  3. « Enregistrer une séquence » : prend une capture par seconde pendant 40 s
-     (dossier « captures ») et crée une planche-contact « planche.jpg ».
-     Sert à analyser ce qui se passe à l'écran (début de combat, etc.).
-  4. « Démarrer » : cherche en boucle et clique sur la meilleure cible, puis
-     attend le bouton « Prêt » (phase 2), se place sur la case choisie selon la
-     règle du menu (plus proche / plus éloignée / ne pas bouger) et clique sur
-     « Prêt » (phase 3). Ensuite il joue les tours (phases 4-5) : il attend que le
-     bouton « Fin du tour » soit vert, lance Coagulation sur l'adversaire à portée
-     le plus proche (2 fois par tour, réglable avec « Lancers »), confirme avec la
-     coche ✓, puis clique sur « Fin du tour ». S'il n'y a personne à portée, il
-     passe son tour. Il s'arrête si aucun tour ne se présente pendant 2 minutes
-     (combat fini).
-     Phase 6 : quand la fenêtre « Résultat du combat » apparaît, le programme la ferme
-     (croix en haut à droite), attend le retour à la carte et reprend la recherche d'un
-     monstre : les combats s'enchaînent jusqu'à ce que tu appuies sur F12.
-     (Décoche « Phase 6 : enchaîner les combats » pour t'arrêter après un seul combat.)
-     Si aucun combat ne démarre en 20 s, il reprend la recherche.
-     (Décoche « Phase 3 » pour t'arrêter au placement, « Phase 2 » pour la version 0.2.)
-     ARRÊT : touche F12 (fonctionne même si une autre fenêtre est active)
-     ou bouton « Arrêter ».
-
-RÉGLAGES
-  - Seuil de confiance (en bas de la fenêtre) : plus il est haut, plus le
-    programme est strict. Commence à 0.80. Si rien n'est détecté alors qu'un
-    monstre est visible, baisse un peu ; s'il clique à côté, monte-le.
-  - Clics : 2 = double clic (par défaut), 1 = simple clic.
-  - Pause entre deux lancers d'un même tour : 500 ms (réglage
-    « pause_between_casts_ms » dans config.json, en millisecondes).
-  - Déplacement : si aucun monstre n'est à portée, le personnage se rapproche du
-    monstre le plus proche (3 cases maximum, double clic sur la case), puis finit
-    son tour. Réglages « move_when_out_of_range » (true/false) et
-    « max_move_cells » dans config.json.
-    « Tester : combat (sans clic) » montre la case visée (croix violette) quand
-    personne n'est à portée.
-  - 2e sort : après les Coagulations (si toutes ont réussi), le programme lance
-    le Pied du Sacrieur (3 PA) sur un monstre au contact. Réglage « second_spell »
-    (true/false) dans config.json.
-  - Autres réglages : fichier config.json (à ouvrir avec le Bloc-notes).
-
-AJOUTER UN MONSTRE
-  Dans le dossier assets\monsters : un sous-dossier par monstre, un PNG par
-  orientation. Clique sur « Recharger les images » ensuite.
-  Pour une détection fiable, rogne au plus près du monstre, ou envoie-moi
-  la capture complète et je prépare l'image avec son masque.
-
-EN CAS DE PROBLÈME
-  Envoie-moi : le texte du journal (zone en bas de la fenêtre), les images du
-  dossier « logs » (diag_….png) et les images du dossier « captures ».
-
-MODE D'AFFICHAGE
-  Le programme fonctionne avec le « mode créature » (petits pions en combat)
-  comme avec l'affichage normal. Garde toujours le même réglage.
-
-LIMITES CONNUES DE CETTE VERSION
-  - Le clic utilise la vraie souris : ne la touche pas pendant que le
-    programme tourne.
-  - Si une fenêtre inattendue apparaît (montée de niveau, message…), le programme ne la connaît pas.
-  - Le placement suppose BlueStacks à la même taille que les captures de référence.

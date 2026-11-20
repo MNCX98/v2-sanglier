@@ -5,6 +5,7 @@ Attrape les imports cassés par un déplacement de code, que les autres tests ne
 """
 import importlib
 import os
+os.environ["DOFUSAUTO_NO_JOURNAL"] = "1"      # les tests n'écrivent pas dans le vrai dossier logs
 import pkgutil
 import sys
 from pathlib import Path

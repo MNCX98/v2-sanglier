@@ -16,6 +16,7 @@ from core.combat import Fighter, find_enemies, find_me, range_fraction, range_ma
 from core.grid import grid_distance
 from core.imgio import save_image
 from core.paths import logs_dir
+from phases.mapguard import trace_click
 from phases.base import Context
 from phases.casting import cast_opening, cast_secondary, opening_available, release_spells
 from phases.movement import MAX_MOVE_ATTEMPTS, move_closer, my_position, plan_move, plan_move_green   # noqa: F401 (réexportés)
@@ -154,6 +155,7 @@ def _cast_on_targets(ctx: Context, st: TurnState, scene, ox, oy, enemies, me, or
         dist = grid_distance(target.center, origin)
         ctx.log(f"Cible à {dist:.1f} case(s) en {target.center}.")
         save_diag(ctx, scene, enemies, me, target)
+        trace_click(ctx, "sort (adversaire)", target.cx, target.cy - 4)
         inp.click(ox + target.cx, oy + target.cy - 4)
         ok, origin2 = wait_confirm(ctx)
         if ok:

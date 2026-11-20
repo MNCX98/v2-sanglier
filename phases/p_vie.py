@@ -3,18 +3,23 @@
 
 Une potion rend peu de vie (environ 1,5 %, soit un cran du cœur) : on ne peut donc pas juger un double clic sur la
 seule vie lue. On regarde plutôt le compteur de la potion (le petit nombre en haut à gauche de l'icône) : s'il a
-changé, la potion a bien été bue ; sinon le double clic n'a pas été pris en compte et on insiste."""
+changé, la potion a bien été bue ; sinon le double clic n'a pas été pris en compte et on insiste.
+
+L'objet utilisé est la potion par défaut, mais le joueur peut en choisir un autre (pain…) : image dans
+config.heal_item_icon, nom dans config.heal_item_name (voir core/heal_item.py). Comme pour la potion, l'image de
+l'objet doit s'arrêter SOUS le petit compteur de stock, qui se trouve au-dessus d'elle."""
 import time
 
 import cv2
 
 from core import input as inp
+from core.heal_item import DEFAULT_ICON, display_name, effective_icon
 from core.vie import read_hp_percent
 from phases.base import Context
-from phases.turn_helpers import find_icon as _find
+from phases.turn_helpers import find_icon as _find, icon_hint
 
 ANCHOR = "hud_oeil"        # repère du HUD (assets/ui/hud_oeil.png) : le cœur est à une position fixe par rapport à lui
-POTION = "potion_vie"      # image de la potion à boire (assets/ui/potion_vie.png)
+POTION = DEFAULT_ICON      # objet de soin par défaut (assets/ui/potion_vie.png) ; le joueur peut en choisir un autre (config.heal_item_icon)
 
 DEFAULT_GAP_MS = 60                         # intervalle entre les deux appuis du double clic (celui qui a marché le mieux)
 RETRY_GAPS_MS = (None, 100, 140, 200, 80)   # essais successifs après un échec (None = même intervalle, on insiste)
@@ -69,6 +74,10 @@ def ensure_health(ctx: Context, should_stop) -> str:
     """Retourne 'ok' (vie suffisante), 'unknown' (cœur introuvable : contrôle ignoré) ou 'fail' (impossible
     d'atteindre le minimum : le programme doit s'arrêter)."""
     cfg = ctx.config
+    icon = effective_icon(cfg.heal_item_icon, ctx.ui_templates)
+    name = display_name(cfg.heal_item_name) if icon == cfg.heal_item_icon else display_name(None)
+    if icon != cfg.heal_item_icon:
+        ctx.log(f"⚠ Image de l'objet de soin « {cfg.heal_item_icon} » introuvable : j'utilise la potion à la place.")
     potions = fails = no_gain = 0
     last_pct = last_crop = gap_used = None
     while True:
@@ -83,29 +92,29 @@ def ensure_health(ctx: Context, should_stop) -> str:
         ctx.log(f"Vie : {pct:.0f} % (minimum {cfg.min_hp_percent} %).")
         if pct >= cfg.min_hp_percent:
             return "ok"
-        potion = _find(ctx, scene, POTION)
+        potion = _find(ctx, scene, icon)
         if not potion:
-            ctx.log(f"⚠ Potion introuvable dans la barre d'objets ({POTION}.png dans assets/ui).")
+            ctx.log(f"⚠ « {name} » introuvable dans la barre d'objets ({icon}.png dans {icon_hint(icon)}).")
             return "fail"
         crop = _count_crop(scene, potion)
-        if last_crop is not None:                       # le double clic précédent a-t-il fait boire la potion ?
+        if last_crop is not None:                       # le double clic précédent a-t-il fait utiliser l'objet ?
             if _count_changed(last_crop, crop):
                 fails = 0
                 _record(gap_used, True)                 # on retient les intervalles qui marchent
                 no_gain = no_gain + 1 if pct <= last_pct + 0.5 else 0
                 if no_gain >= MAX_NO_GAIN:
-                    ctx.log(f"⚠ La vie ne monte plus malgré {no_gain} potions bues.")
+                    ctx.log(f"⚠ La vie ne monte plus malgré {no_gain} utilisations de « {name} ».")
                     return "fail"
             else:
                 fails += 1
                 _record(gap_used, False)
-                ctx.log(f"Potion non bue (le compteur n'a pas changé) : le double clic n'a pas été pris en compte "
+                ctx.log(f"« {name} » non utilisé (le compteur n'a pas changé) : le double clic n'a pas été pris en compte "
                         f"({fails}/{MAX_CLICK_FAILS}).")
                 if fails >= MAX_CLICK_FAILS:
-                    ctx.log("⚠ Le double clic sur la potion échoue à chaque fois.")
+                    ctx.log(f"⚠ Le double clic sur « {name} » échoue à chaque fois.")
                     return "fail"
         gap_used = _gap_for(fails)
-        ctx.log(f"Je bois une potion (double clic rapide, {gap_used} ms entre les deux appuis) : {potions + 1}.")
+        ctx.log(f"J'utilise « {name} » (double clic rapide, {gap_used} ms entre les deux appuis) : {potions + 1}.")
         inp.double_click(ox + potion.center[0], oy + potion.center[1], gap_s=gap_used / 1000)
         potions += 1
         last_crop, last_pct = crop, pct

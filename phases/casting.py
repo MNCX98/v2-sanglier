@@ -6,6 +6,7 @@ from core import input as inp
 from core.combat import (find_enemies, find_me, range_fraction, range_mask, sort_by_distance, spell_selected)
 from core.grid import grid_distance
 from core.spells import Spell
+from phases.mapguard import trace_click
 from phases.base import Context
 from phases.movement import move_closer, my_position, plan_move_green
 from phases.primary_spell import deselect_primary
@@ -67,6 +68,7 @@ def cast_secondary(ctx: Context, spell: Spell, should_stop=lambda: False) -> tup
         if in_range:
             for target in in_range[:3]:
                 save_diag(ctx, scene, enemies, me, target, label="pied")
+                trace_click(ctx, "sort (adversaire)", target.cx, target.cy - 4)
                 inp.click(ox + target.cx, oy + target.cy - 4)
                 ok, origin2 = wait_confirm(ctx)
                 if ok:
@@ -164,6 +166,7 @@ def cast_opening(ctx: Context, spell: Spell, first_turn: bool = True) -> bool:
             ctx.log(f"⚠ Position de mon personnage inconnue : pas de {spell.name}.")
             break
         ctx.log(f"{spell.name.capitalize()} : clic sur mon personnage en {pos}.")
+        trace_click(ctx, "sort (sur moi)", pos[0], pos[1])
         inp.click(ox + pos[0], oy + pos[1])
         ok, origin2 = wait_confirm(ctx)
         if ok:

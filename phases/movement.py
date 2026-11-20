@@ -8,6 +8,7 @@ from core import input as inp
 from core.combat import _game_roi, find_me, sort_by_distance
 from core.combat import reachable_cells
 from core.grid import grid_distance, move_candidates, to_grid, to_screen
+from phases.mapguard import trace_click
 from phases.base import Context
 from phases.primary_spell import deselect_primary
 from phases.turn_helpers import save_diag
@@ -134,6 +135,7 @@ def move_closer(ctx: Context, enemies, me_pos: tuple[int, int], should_stop) -> 
         ctx.log(f"Déplacement de {k} case(s) vers le monstre en {target.center} (à {dist:.0f} case(s)) : "
                 f"double clic en ({x}, {y}).")
         save_diag(ctx, scene, enemies, None, target, label="deplacement")
+        trace_click(ctx, "déplacement", x, y)
         for i in range(2):
             inp.click(ox + x, oy + y)
             if i == 0:

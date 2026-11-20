@@ -11,6 +11,7 @@ from phases.p3_placement import run_placement
 from phases.p4_tour import run_turns
 from phases.p6_fin import close_result, close_stray_popups
 from phases.p_inventaire import inventory_full, unload_to_mount
+from phases.p_retour import try_return
 from phases.p_vie import ensure_health
 
 
@@ -59,6 +60,21 @@ def _stop_lost(ctx: Context, seconds: int) -> None:
         pass
 
 
+def _stop_return_failed(ctx: Context) -> None:
+    """Le retour sur la carte d'origine a échoué : on s'arrête avec une capture (une seule tentative)."""
+    from datetime import datetime
+    from core.imgio import save_image
+    from core.paths import logs_dir
+    ctx.log("Le retour sur la carte d'origine n'a pas abouti : le programme s'arrête, reprends la main.")
+    try:
+        scene, _ = ctx.capture.grab()
+        path = logs_dir() / f"retour_echec_{datetime.now():%Y%m%d_%H%M%S}.png"
+        save_image(path, scene)
+        ctx.log(f"Capture enregistrée : {path}")
+    except Exception:
+        pass
+
+
 _last_error_capture = 0.0
 
 
@@ -92,6 +108,7 @@ def run_phases(ctx: Context, should_stop, on_frame=None) -> None:
     ctx.capture.viewport.log_hook = ctx.log                        # messages d'adaptation à l'échelle du jeu
     combats = 0
     lost_since: float | None = None                                 # début d'une série de recherches sans monstre
+    empty_since: float | None = None                                # idem, pour le retour sur la carte d'origine
     need_heal = True                                               # contrôle de la vie avant chaque combat
     while not should_stop():
         pause = cfg.scan_interval_ms / 1000
@@ -117,11 +134,25 @@ def run_phases(ctx: Context, should_stop, on_frame=None) -> None:
                 on_frame(out.frame)
             if out.detection is not None:
                 lost_since = None
-            elif cfg.lost_stop_after_s > 0:
-                lost_since = lost_since or time.time()
-                if time.time() - lost_since >= cfg.lost_stop_after_s:
-                    _stop_lost(ctx, cfg.lost_stop_after_s)
-                    return
+                empty_since = None
+            else:
+                if cfg.return_enabled:                              # option : revenir sur la carte d'origine
+                    empty_since = empty_since or time.time()
+                    if time.time() - empty_since >= cfg.return_after_s:
+                        verdict = try_return(ctx, should_stop)
+                        empty_since = None if verdict == "ok" else time.time()
+                        if verdict == "ok":
+                            lost_since = None
+                        elif verdict == "stop":
+                            return
+                        elif verdict == "fail":
+                            _stop_return_failed(ctx)
+                            return
+                if cfg.lost_stop_after_s > 0:
+                    lost_since = lost_since or time.time()
+                    if time.time() - lost_since >= cfg.lost_stop_after_s:
+                        _stop_lost(ctx, cfg.lost_stop_after_s)
+                        return
             if out.clicked:
                 if cfg.detect_combat:
                     result = _fight(ctx, should_stop, on_frame)
@@ -129,6 +160,7 @@ def run_phases(ctx: Context, should_stop, on_frame=None) -> None:
                         return
                     if result == "done":
                         combats += 1
+                        ctx.stats["combats"] = combats
                         ctx.me_hint = None
                         need_heal = True
                         ctx.log(f"✔ Combat n°{combats} terminé.")
