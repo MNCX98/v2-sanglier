@@ -180,6 +180,19 @@ def _find_rings_scored(mask: np.ndarray, min_cover: float = 0.55, max_fill: floa
     return found
 
 
+# Bleu des anneaux de monstres : teinte 103-109, saturation forte (médiane ~225).
+# Les blocs de glace des cartes enneigées ont un bleu très proche mais plus terne (teinte 99-100, saturation 143-157) :
+# avec l'ancien seuil (teinte > 98, saturation > 140) leurs arêtes étaient prises pour des anneaux de monstres,
+# et le personnage visait et se déplaçait vers la bordure de glace.
+ENEMY_HUE_MIN = 101
+ENEMY_HUE_MAX = 112
+ENEMY_SAT_MIN = 165
+
+
+def enemy_blue_mask(hh: np.ndarray, ss: np.ndarray, vv: np.ndarray) -> np.ndarray:
+    return (hh >= ENEMY_HUE_MIN) & (hh < ENEMY_HUE_MAX) & (ss > ENEMY_SAT_MIN) & (vv > 140)
+
+
 def find_enemies(scene: np.ndarray) -> list[Fighter]:
     """Adversaires : anneau bleu sous chaque monstre.
 
@@ -188,7 +201,7 @@ def find_enemies(scene: np.ndarray) -> list[Fighter]:
     """
     h, w = scene.shape[:2]
     hh, ss, vv = _hsv(scene)
-    blue = (hh > 98) & (hh < 112) & (ss > 140) & (vv > 140)
+    blue = enemy_blue_mask(hh, ss, vv)
     out = _enemies_in(blue & _game_roi(h, w), h, w)
     if not out:                                             # rien : un adversaire dans un angle de la carte ?
         out = _enemies_in(blue & _game_roi_wide(h, w), h, w)
